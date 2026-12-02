@@ -367,6 +367,7 @@
     const row = event.target.closest('[data-product]'); if (row && !event.target.closest('button')) { state.selectedId = row.dataset.product; render(); return; }
     const action = event.target.closest('button'); if (!action) return;
     if (action.id === 'new-product' || action.id === 'empty-create') { openProduct(); return; }
+    if (action.id === 'export-recent') { exportRecentZip(10); return; }
     if (action.id === 'import-images') { importAllImages(); return; }
     if (action.dataset.importProduct) { importOneProduct(action.dataset.importProduct); return; }
     if (action.dataset.copyPath) { navigator.clipboard.writeText(action.dataset.copyPath).then(() => toast('物理路径已复制')).catch(() => toast('复制失败')); return; }
@@ -412,6 +413,94 @@
     const csv = [headers, ...rows].map(row => row.map(v => { const value = String(v ?? '').replace(/^[\u0000-\u0020]*(?=[=+@-])/, "'"); return `"${value.replace(/"/g,'""')}"`; }).join(',')).join('\r\n'); download('imagegrab-research-export.csv', '\ufeff' + csv, 'text/csv;charset=utf-8');
   });
   function download(filename, content, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([content], { type })); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+
+  /* ==== 最近 N 个商品打包成 ZIP（一次下载一个文件夹）==== */
+
+  /* ==== 极简 ZIP 写入器（STORE，不压缩；图片本身已压缩）==== */
+  const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(bytes) { let c = 0xFFFFFFFF; for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function dosDateTime(d) {
+    const time = ((d.getHours() & 31) << 11) | ((d.getMinutes() & 63) << 5) | ((Math.floor(d.getSeconds() / 2)) & 31);
+    const date = (((d.getFullYear() - 1980) & 127) << 9) | (((d.getMonth() + 1) & 15) << 5) | (d.getDate() & 31);
+    return { time, date };
+  }
+  function makeZip(files) {
+    const encoder = new TextEncoder(); const parts = []; const central = []; let offset = 0;
+    const stamp = dosDateTime(new Date());
+    for (const file of files) {
+      const nameBytes = encoder.encode(file.name); const data = file.data; const crc = crc32(data);
+      const local = new Uint8Array(30 + nameBytes.length); const lv = new DataView(local.buffer);
+      lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true); lv.setUint16(8, 0, true);
+      lv.setUint16(10, stamp.time, true); lv.setUint16(12, stamp.date, true); lv.setUint32(14, crc, true);
+      lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true);
+      lv.setUint16(26, nameBytes.length, true); lv.setUint16(28, 0, true); local.set(nameBytes, 30);
+      parts.push(local, data);
+      const cen = new Uint8Array(46 + nameBytes.length); const cv = new DataView(cen.buffer);
+      cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true); cv.setUint16(12, stamp.time, true); cv.setUint16(14, stamp.date, true);
+      cv.setUint32(16, crc, true); cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true);
+      cv.setUint16(28, nameBytes.length, true); cv.setUint16(30, 0, true); cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true); cv.setUint16(36, 0, true); cv.setUint32(38, 0, true); cv.setUint32(42, offset, true);
+      cen.set(nameBytes, 46); central.push(cen);
+      offset += local.length + data.length;
+    }
+    const cdStart = offset; let cdSize = 0; for (const c of central) cdSize += c.length;
+    const eocd = new Uint8Array(22); const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true); ev.setUint16(4, 0, true); ev.setUint16(6, 0, true);
+    ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true);
+    ev.setUint32(12, cdSize, true); ev.setUint32(16, cdStart, true); ev.setUint16(20, 0, true);
+    return new Blob([...parts, ...central, eocd], { type: 'application/zip' });
+  }
+
+  const stampText = () => { const d = new Date(); const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`; };
+  async function fetchWithTimeout(url, ms) {
+    const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), ms);
+    try { return await fetch(url, { credentials: 'omit', signal: controller.signal }); }
+    finally { clearTimeout(timer); }
+  }
+
+  let exportingZip = false;
+  async function exportRecentZip(count = 10, perProduct = 8) {
+    if (exportingZip) return;
+    const targets = state.products.filter(p => (p.images || []).length)
+      .sort((a, b) => ((b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0)))
+      .slice(0, count);
+    if (!targets.length) { toast('还没有采集到图片'); return; }
+    exportingZip = true;
+    const bar = $('#image-import-status'); bar.hidden = false;
+    const files = []; const manifest = ['序号\t商品名\t来源链接\t图片数'];
+    let fetched = 0, failed = 0, index = 0;
+    for (const product of targets) {
+      index++;
+      const dir = `${String(index).padStart(2, '0')}_${safeName(product.title)}`;
+      const urls = (product.images || []).map(safeUrl).filter(Boolean).slice(0, perProduct);
+      manifest.push(`${index}\t${product.title}\t${product.sourceUrl || ''}\t${urls.length}`);
+      for (let i = 0; i < urls.length; i++) {
+        bar.innerHTML = `正在打包 <b>${index}/${targets.length}</b> 个商品 · 第 ${i + 1}/${urls.length} 张 · 成功 ${fetched} · 失败 ${failed}`;
+        try {
+          const response = await fetchWithTimeout(urls[i], 15000);
+          if (!response.ok) throw new Error(String(response.status));
+          const buffer = new Uint8Array(await response.arrayBuffer());
+          if (!buffer.length) throw new Error('empty');
+          files.push({ name: `ImageGrab-最近${count}个/${dir}/${String(i + 1).padStart(2, '0')}.${extOf(urls[i])}`, data: buffer });
+          fetched++;
+        } catch (error) { failed++; }
+      }
+    }
+    const manifestBytes = new TextEncoder().encode('\ufeff' + manifest.join('\r\n'));
+    files.unshift({ name: `ImageGrab-最近${count}个/清单.txt`, data: manifestBytes });
+    const blob = makeZip(files);
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `ImageGrab-最近${count}个-${stampText()}.zip`;
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 8000);
+    exportingZip = false;
+    bar.innerHTML = `<b>打包完成</b>：${targets.length} 个商品 · ${fetched} 张图片 + 清单` +
+      (failed ? ` · ${failed} 张失败（跨域或登录墙）` : '') +
+      ` 　大小 ${(blob.size / 1024 / 1024).toFixed(1)} MB`;
+    toast(`已打包 ${fetched} 张图片`);
+  }
 
   /* ==== 图片导入本地：保存到 <下载目录>/ImageGrab/... 并回读物理路径 ==== */
   const IMAGE_ROOT = 'ImageGrab';

@@ -23,7 +23,8 @@
     "*://*.pinduoduo.com/*",
     "*://*.yangkeduo.com/*",
     "http://47.94.215.192:8000/*",
-    "https://*.aliyuncs.com/*"
+    "https://*.aliyuncs.com/*",
+    "https://*.alicdn.com/*"
   ],
   "background": {
     "service_worker": "background.js"
