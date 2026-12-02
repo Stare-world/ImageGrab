@@ -1,0 +1,44 @@
+/* 悬浮按钮：只影响自己的节点，不污染页面样式 */
+#imagegrab-btn {
+  position: fixed;
+  right: 24px;
+  bottom: 96px;
+  z-index: 2147483646;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 11px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #1e3a5f;
+  color: #fff;
+  font: 500 14px/1 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  letter-spacing: .5px;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(30, 58, 95, .28);
+  transition: transform .18s, box-shadow .18s, background .18s;
+  -webkit-font-smoothing: antialiased;
+}
+
+#imagegrab-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(30, 58, 95, .34);
+  background: #172e4b;
+}
+
+#imagegrab-btn:active { transform: translateY(0); }
+
+#imagegrab-btn .ig-ico {
+  font-size: 15px;
+  line-height: 1;
+  transform: translateY(-1px);
+}
+
+#imagegrab-btn[data-state="loading"] {
+  background: #2f5f8f;
+  cursor: progress;
+}
+
+#imagegrab-btn[data-state="done"] { background: #1f7a5a; }
+
+#imagegrab-btn[data-state="empty"] { background: #8a6d3b; }

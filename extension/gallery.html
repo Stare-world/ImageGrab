@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>图提取 · 图片画廊</title>
+<link rel="stylesheet" href="gallery.css" />
+</head>
+<body>
+<header class="bar">
+  <div class="left">
+    <span class="logo">⤓</span>
+    <div>
+      <h1>图片画廊</h1>
+      <p id="source">来源：—</p>
+    </div>
+  </div>
+  <div class="right">
+    <span class="count">已提取 <b id="total">0</b> 张 · 已选 <b id="picked">0</b> 张</span>
+    <button class="ghost" id="all">全选</button>
+    <button class="ghost" id="invert">反选</button>
+    <button class="ghost" id="clear">清空</button>
+    <button class="primary" id="download">下载选中</button>
+  </div>
+</header>
+
+<div class="progress" id="progress" hidden>
+  <div class="pbar"><i id="pbar"></i></div>
+  <span id="ptext">准备中…</span>
+</div>
+
+<main class="grid" id="grid"></main>
+
+<div class="empty" id="empty">
+  <div class="empty-art"></div>
+  <h2>还没有提取到图片</h2>
+  <p>打开淘宝 / 京东 / 拼多多的商品详情页，点右下角「获取图片」</p>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="gallery.js"></script>
+</body>
+</html>
