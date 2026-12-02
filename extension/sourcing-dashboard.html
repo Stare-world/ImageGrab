@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>1688 采集看板 · ImageGrab</title>
+<link rel="stylesheet" href="dashboard.css">
+</head><body>
+<header><div><h1>1688 采集看板</h1><p id="sub">近 48 小时</p></div>
+<div class="actions"><button id="refresh" class="btn">刷新</button><a class="btn" href="research.html#image-sourcing" target="_blank">回到采集</a></div></header>
+<main>
+<p id="msg" class="msg"></p>
+<section class="cards">
+  <div class="card"><span>近 48h 候选</span><b id="k48">-</b></div>
+  <div class="card"><span>近 48h 商品</span><b id="g48">-</b></div>
+  <div class="card"><span>候选总数</span><b id="ktot">-</b></div>
+  <div class="card"><span>进行中/暂停任务</span><b id="kjobs">-</b></div>
+  <div class="card"><span>平均相似度</span><b id="kavg">-</b></div>
+</section>
+<section class="panel"><h2>采集任务状态</h2><table><thead><tr><th>状态</th><th>任务</th><th>进度</th><th>候选</th><th>说明</th><th>更新</th></tr></thead><tbody id="jobs"></tbody></table></section>
+<section class="panel"><h2>近 48h 高相似度候选 Top 30</h2><table><thead><tr><th>图</th><th>分</th><th>商品</th><th>1688 标题</th><th>价格</th><th>店铺</th><th>时间</th></tr></thead><tbody id="top"></tbody></table></section>
+<section class="panel"><h2>近 48h 各商品采集量</h2><table><thead><tr><th>商品</th><th>候选</th><th>最高分</th><th>最近</th></tr></thead><tbody id="goods"></tbody></table></section>
+</main>
+<script src="server-sync.js"></script>
+<script src="dashboard.js"></script>
+</body></html>

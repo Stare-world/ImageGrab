@@ -1,198 +1,46 @@
-/**
- * ImageGrab · 画廊页
- * 读取 background 存下的图片列表 → 网格展示 → 勾选 → 转 PNG 下载。
- * 注意：PNG 转换放在这里做，因为 service worker 里没有 DOM、也不支持 createObjectURL。
- */
-(function () {
-  'use strict';
-
-  const $ = (id) => document.getElementById(id);
-  const params = new URLSearchParams(location.search);
-
-  let images = [];
-  const picked = new Set();
-
-  const toast = (() => {
-    let t;
-    return (msg) => {
-      const el = $('toast');
-      el.textContent = msg;
-      el.classList.add('show');
-      clearTimeout(t);
-      t = setTimeout(() => el.classList.remove('show'), 1800);
-    };
-  })();
-
-  /* ---------- 数据 ---------- */
-
-  function load() {
-    if (params.get('demo') === '1') return demoImages();
-    return new Promise((resolve) => {
-      chrome.storage.local.get(['ig_images', 'ig_meta'], (r) => {
-        images = (r.ig_images || []).map((x) => ({ ...x, checked: true }));
-        const meta = r.ig_meta || {};
-      $('source').textContent = meta.pageTitle
-          ? '来源：' + meta.pageTitle
-          : '来源：—';
-        resolve();
-      });
-    });
-  }
-
-  /** 演示数据：用 canvas 造 8 张图，方便没装插件时看画廊 */
-  function demoImages() {
-    const out = [];
-    const colors = ['#c8d8e8', '#e8d8c8', '#c8e8d4', '#e8c8d4', '#d8d0e8', '#e8e2c8', '#cfe8e8', '#e8cfc4'];
-    colors.forEach((c, i) => {
-      const cv = document.createElement('canvas');
-      cv.width = 600; cv.height = 600;
-      const ctx = cv.getContext('2d');
-      ctx.fillStyle = c; ctx.fillRect(0, 0, 600, 600);
-      ctx.fillStyle = 'rgba(255,255,255,.65)';
-      ctx.beginPath(); ctx.arc(300, 260, 110, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#3a3a3a';
-      ctx.font = '600 34px -apple-system, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('DEMO ' + String(i + 1).padStart(2, '0'), 300, 470);
-      out.push({ url: cv.toDataURL('image/png'), w: 600, h: 600, checked: true });
-    });
-    images = out;
-    $('source').textContent = '来源：演示数据（?demo=1）';
-    return Promise.resolve();
-  }
-
-  /* ---------- 渲染 ---------- */
-
-  function render() {
-    const grid = $('grid');
-    grid.innerHTML = '';
-    $('empty').classList.toggle('show', images.length === 0);
-    if (!images.length) {
-      $('total').textContent = '0';
-      $('picked').textContent = '0';
-      return;
-    }
-    images.forEach((img, i) => {
-      const card = document.createElement('div');
-      card.className = 'card' + (picked.has(i) ? ' on' : '');
-      card.dataset.i = i;
-      card.innerHTML =
-        '<div class="pick"></div>' +
-        '<img class="thumb" loading="lazy" src="' + img.url + '" alt="图片 ' + (i + 1) + '" />' +
-        '<div class="meta"><span>' + (img.w || '?') + ' × ' + (img.h || '?') + '</span>' +
-        '<button class="dl" data-dl="' + i + '">下载</button></div>';
-      grid.appendChild(card);
-    });
-    $('total').textContent = images.length;
-    $('picked').textContent = picked.size;
-    $('download').disabled = picked.size === 0;
-  }
-
-  function toggle(i) {
-    if (picked.has(i)) picked.delete(i);
-    else picked.add(i);
-    const card = document.querySelector('.card[data-i="' + i + '"]');
-    if (card) card.classList.toggle('on', picked.has(i));
-    $('picked').textContent = picked.size;
-    $('download').disabled = picked.size === 0;
-  }
-
-  /* ---------- 下载 ---------- */
-
-  async function toPngBlob(url) {
-    const res = await fetch(url, { credentials: 'omit' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const raw = await res.blob();
-    if (raw.type === 'image/png') return raw;            // 本来就是 PNG，直接下
-    const bmp = await createImageBitmap(raw);
-    const cv = document.createElement('canvas');
-    cv.width = bmp.width;
-    cv.height = bmp.height;
-    cv.getContext('2d').drawImage(bmp, 0, 0);
-    return await new Promise((r) => cv.toBlob(r, 'image/png'));
-  }
-
-  function save(blob, name) {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  }
-
-  async function downloadOne(i, name) {
-    const blob = await toPngBlob(images[i].url);
-    if (!blob) throw new Error('转换失败');
-    save(blob, name);
-  }
-
-  async function downloadBatch() {
-    const list = [...picked].sort((a, b) => a - b);
-    if (!list.length) return;
-    $('progress').hidden = false;
-    let ok = 0;
-    const failed = [];
-    for (let k = 0; k < list.length; k++) {
-      const i = list[k];
-      const name = '商品图_' + String(k + 1).padStart(3, '0') + '.png';
-      $('pbar').style.width = Math.round((k / list.length) * 100) + '%';
-      $('ptext').textContent = '正在下载 ' + (k + 1) + ' / ' + list.length + ' …';
-      try {
-        await downloadOne(i, name);
-        ok++;
-      } catch (e) {
-        failed.push(i + 1);
-      }
-      await new Promise((r) => setTimeout(r, 120)); // 避免浏览器拦截连续下载
-    }
-    $('pbar').style.width = '100%';
-    $('ptext').textContent = '完成：成功 ' + ok + ' 张' + (failed.length ? '，失败 ' + failed.length + ' 张' : '');
-    toast('已下载 ' + ok + ' 张 PNG');
-    setTimeout(() => { $('progress').hidden = true; $('pbar').style.width = '0'; }, 2600);
-  }
-
-  /* ---------- 事件 ---------- */
-
-  $('grid').addEventListener('click', (e) => {
-    const dl = e.target.closest('[data-dl]');
-    if (dl) {
-      const i = +dl.dataset.dl;
-      downloadOne(i, '商品图_' + String(i + 1).padStart(3, '0') + '.png')
-        .then(() => toast('已下载 1 张'))
-        .catch(() => toast('下载失败，可能是跨域限制'));
-      return;
-    }
-    const card = e.target.closest('.card');
-    if (card) toggle(+card.dataset.i);
-  });
-
-  $('all').addEventListener('click', () => {
-    images.forEach((_, i) => picked.add(i));
-    render();
-  });
-  $('invert').addEventListener('click', () => {
-    images.forEach((_, i) => (picked.has(i) ? picked.delete(i) : picked.add(i)));
-    render();
-  });
-  $('clear').addEventListener('click', () => {
-    picked.clear();
-    render();
-  });
-  $('download').addEventListener('click', downloadBatch);
-
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'a' && (e.metaKey || e.ctrlKey)) {
-      e.preventDefault();
-      images.forEach((_, i) => picked.add(i));
-      render();
-    }
-  });
-
-  /* ---------- 启动 ---------- */
-  load().then(() => {
-    images.forEach((_, i) => picked.add(i)); // 默认全选
-    render();
-  });
-})();
+const STORAGE_KEY = 'imagegrabGalleryState';
+const state = { images: [], selected: new Set(), busy: false };
+const gallery = document.querySelector('#gallery'), statusBox = document.querySelector('#status'), sourceMeta = document.querySelector('#source-meta'), selectedCount = document.querySelector('#selected-count');
+function setStatus(text, error = false) { statusBox.textContent = text; statusBox.classList.toggle('error', error); }
+function updateCount() { selectedCount.textContent = `已选 ${state.selected.size} 张`; }
+function filename(index) { return `商品图_${String(index + 1).padStart(3, '0')}.png`; }
+function render() {
+  gallery.replaceChildren();
+  if (!state.images.length) { setStatus('没有收到可用图片。请返回商品详情页重新点击“获取图片”。', true); updateCount(); return; }
+  setStatus(`已提取 ${state.images.length} 张候选图片，可勾选后批量下载。`);
+  state.images.forEach((item, index) => {
+    const fragment = document.querySelector('#image-card-template').content.cloneNode(true), card = fragment.querySelector('.image-card'), checkbox = fragment.querySelector('.image-check'), image = fragment.querySelector('.preview'), size = fragment.querySelector('.image-size');
+    fragment.querySelector('.image-index').textContent = `#${String(index + 1).padStart(3, '0')}`;
+    const product = item.product || {};
+    fragment.querySelector('.product-title').textContent = product.ambiguous ? '商品关联不确定' : (product.title || '未识别商品标题');
+    fragment.querySelector('.product-sales').textContent = product.ambiguous ? '存在多个商品链接，已取消销量关联' : (product.salesText || '页面未识别到销量');
+    const productLink = fragment.querySelector('.product-link');
+    if (product.productUrl) { productLink.href = product.productUrl; productLink.hidden = false; }
+    checkbox.checked = state.selected.has(index); checkbox.addEventListener('change', () => { checkbox.checked ? state.selected.add(index) : state.selected.delete(index); updateCount(); });
+    image.src = item.url; image.alt = `商品图片 ${index + 1}`;
+    image.addEventListener('load', () => { size.textContent = `${image.naturalWidth} × ${image.naturalHeight}`; });
+    image.addEventListener('error', () => { size.textContent = '预览失败'; card.classList.add('broken'); });
+    fragment.querySelector('.single-download').addEventListener('click', () => downloadOne(index)); gallery.appendChild(fragment);
+  }); updateCount();
+}
+async function convertToPng(url) {
+  const response = await fetch(url, { mode:'cors', credentials:'omit' }); if (!response.ok) throw new Error(`图片请求失败：HTTP ${response.status}`);
+  const bitmap = await createImageBitmap(await response.blob()), canvas = document.createElement('canvas'); canvas.width = bitmap.width; canvas.height = bitmap.height; canvas.getContext('2d').drawImage(bitmap, 0, 0); bitmap.close();
+  return await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+}
+function fallbackDownload(item, index) { return new Promise(resolve => chrome.runtime.sendMessage({ type:'DOWNLOAD_ORIGINAL', url:item.url, filename:filename(index) }, resolve)); }
+async function downloadOne(index) {
+  const item = state.images[index]; if (!item || state.busy) return; state.busy = true; setStatus(`正在处理 ${filename(index)}…`);
+  try { const objectUrl = URL.createObjectURL(await convertToPng(item.url)); await chrome.downloads.download({ url:objectUrl, filename:filename(index), saveAs:false, conflictAction:'uniquify' }); setTimeout(() => URL.revokeObjectURL(objectUrl), 5000); setStatus(`已开始下载 ${filename(index)}。`); }
+  catch (error) { const result = await fallbackDownload(item,index); setStatus(result?.ok ? `${filename(index)} 无法转换 PNG，已启动原图兜底下载。` : `下载失败：${error.message}`, !result?.ok); }
+  finally { state.busy = false; }
+}
+async function downloadSelected() {
+  const indexes = [...state.selected].sort((a,b)=>a-b); if (!indexes.length) { setStatus('请先至少选择一张图片。', true); return; } state.busy = true; let success = 0;
+  for (let i=0;i<indexes.length;i++) { const index = indexes[i]; setStatus(`正在下载 ${i+1}/${indexes.length}：${filename(index)}…`); try { const objectUrl = URL.createObjectURL(await convertToPng(state.images[index].url)); await chrome.downloads.download({url:objectUrl,filename:filename(index),saveAs:false,conflictAction:'uniquify'}); setTimeout(() => URL.revokeObjectURL(objectUrl),5000); success++; } catch { if ((await fallbackDownload(state.images[index],index))?.ok) success++; } }
+  state.busy = false; setStatus(`处理完成：${success}/${indexes.length} 张已启动下载。`);
+}
+document.querySelector('#select-all').addEventListener('click', () => { state.images.forEach((_,i)=>state.selected.add(i)); render(); });
+document.querySelector('#invert-selection').addEventListener('click', () => { state.images.forEach((_,i)=>state.selected.has(i)?state.selected.delete(i):state.selected.add(i)); render(); });
+document.querySelector('#download-selected').addEventListener('click', downloadSelected);
+chrome.storage.local.get(STORAGE_KEY).then(result => { const saved=result[STORAGE_KEY]||{}; state.images=Array.isArray(saved.images)?saved.images:[]; sourceMeta.textContent=`${saved.pageTitle||'商品图片'}${saved.sourceUrl?` · ${saved.sourceUrl}`:''}`; render(); }).catch(error=>setStatus(`读取提取结果失败：${error.message}`,true));

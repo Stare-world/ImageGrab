@@ -1,52 +1,71 @@
 # 图提取 · ImageGrab
 
-一个基于 **Chrome Manifest V3** 的电商图片提取下载插件：在淘宝 / 京东 / 拼多多商家版的商品详情页，
-一键扫描全部商品图，在画廊页集中预览、勾选，批量下载为 PNG。
+基于 Chrome Manifest V3 的电商图片工具：在商品详情页一键提取图片、批量转 PNG 下载，
+并提供本机 OCR 识别、货源搜索与 1688 选品研究台。所有原始图片不上传第三方服务器。
+
+当前版本：**1.9.6**
 
 ## 功能
 
-- **一键提取**：扫描 `<img>` 的 src / srcset / data-src / data-lazyload，以及内联背景图
-- **智能过滤**：自动剔除图标、logo、1×1 占位图、小于 100×100 的图
-- **原图还原**：把 `xxx_50x50.jpg` 这类 CDN 缩略图还原成原图
-- **集中预览**：新标签页网格展示，显示尺寸，默认全选，支持全选 / 反选 / 清空
-- **统一 PNG**：jpg / webp 一律转 PNG 再下载，文件名 `商品图_001.png` 自动编号
-- **本地处理**：图片不上传任何服务器，全部在浏览器内完成
+**图片提取（详情页）**
+- 一键扫描 `img` 的 src / srcset / data-src / lazy 属性与内联背景图
+- 过滤图标、logo、1×1 占位图与小于 100×100 的图，按去参 URL 去重
+- 缩略图还原：`xxx_50x50.jpg` 自动还原为原图地址
+- 画廊页勾选 / 全选 / 反选 / 清空，统一下载为 PNG，文件名 `商品图_001.png`
+- 跨域受限时给出提示并走原图兜底下载（浏览器安全策略）
+
+**本机 OCR 识别**
+- 使用本地 tesseract 引擎识别商品截图文字，不依赖外部接口
+- 中英文语言包随扩展打包（`ocr/lang/`）
+
+**选品研究台（1688）**
+- 页面可见商品字段与图片链接收集，「加入选品研究」入库
+- 榜单自动分页采集，最多 1000 个去重商品，可随时停止
+- 商品档案、多货源报价对比、CCC 等认证记录与待核验状态
+- CSV 导出、JSON 本地备份与恢复
+
+## 支持平台
+
+- 淘宝 / 天猫
+- 京东
+- 拼多多商家版相关域名
+- 1688（研究台与货源搜索）
 
 ## 安装
 
-1. 下载 `docs/downloads/imagegrab.zip` 并解压
-2. 打开 `chrome://extensions`
-3. 右上角开启「开发者模式」
-4. 点「加载已解压的扩展程序」，选择解压后的文件夹（里面要有 `manifest.json`）
-
-## 使用
-
-1. 打开淘宝 / 京东 / 拼多多商家版的**商品详情页**
-2. 点右下角「获取图片」
-3. 在画廊页勾选需要的图片，点「下载选中」，得到 PNG
+1. 下载 `docs/downloads/imagegrab.zip` 并解压（或直接使用仓库里的 `extension/` 目录）
+2. 打开 `chrome://extensions/`，开启右上角「开发者模式」
+3. 点「加载已解压的扩展程序」，选择包含 `manifest.json` 的目录
+4. 打开商品详情页，点右下角「获取图片」；点工具栏扩展图标可打开研究台
 
 ## 目录
 
 ```
-extension/   Chrome 扩展（MV3）
-  manifest.json   配置、权限、content_scripts
-  content.js      悬浮按钮 + 图片扫描
-  background.js   接收结果、写 storage、打开画廊
-  gallery.*       画廊页与下载
-  icons/          图标
-docs/        官方宣传页 + 插件下载包（GitHub Pages 发布目录）
+extension/
+├── manifest.json          配置、权限、content scripts
+├── content.js            详情页悬浮按钮与图片扫描
+├── background.js         消息转发、下载与存储
+├── gallery.*             图片画廊与 PNG 下载
+├── detail-*.js           详情页采集与任务
+├── research.*            选品研究台（页面 / 逻辑 / 样式）
+├── sourcing-*.js         货源搜索与匹配
+├── goods-queue.js        商品队列与分页采集
+├── server-sync.js        可选的服务端同步
+├── ocr/                  本机 OCR 引擎与语言包
+└── refs/                 参考图与样例素材
+docs/                     官网（GitHub Pages 发布目录）
 ```
 
-## 技术要点
+## 设计说明
 
-- MV3 的 service worker 没有 DOM，也不能用 `URL.createObjectURL`，
-  所以 **PNG 转换与下载放在画廊页**做，background 只负责转发与存储。
-- 跨域图片先在扩展页面 `fetch` 成 blob，再 `createImageBitmap` 画到 canvas，
-  避免 canvas 被污染。
-- 扫描时只遍历 `img` 与少量图墙容器，不对全页 `getComputedStyle`，避免卡顿。
+- 内容脚本只负责扫描与注入按钮，不改动页面业务 DOM
+- 图片转换与下载在扩展页面内完成，避免 service worker 缺少 DOM 的限制
+- 跨域图片先 `fetch` 成 blob 再绘制，避免 canvas 被污染
+- OCR 全部在本机运行，不把图片发到任何外部服务
 
 ## 已知限制
 
-- 仅支持 Chromium 内核（Chrome 110+），不支持 Firefox
-- 依赖目标平台页面结构，平台改版可能导致提取失败
-- 图片版权归原平台与商家，仅供个人学习与素材整理使用
+- 仅支持 Chromium 内核浏览器（Chrome 110+）
+- 依赖目标平台页面结构，平台改版可能导致采集失效
+- 研究台的真实榜单分页与字段识别仍需在更多页面验证
+- 图片与文字版权归原平台与商家，仅供个人学习与素材整理

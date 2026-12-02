@@ -1,17 +1,36 @@
 {
   "manifest_version": 3,
-  "name": "ImageGrab 图提取",
-  "version": "1.0.0",
-  "description": "电商详情页一键提取图片，画廊勾选，批量下载 PNG。",
-  "permissions": ["activeTab", "scripting", "downloads", "storage"],
+  "name": "图提取 · ImageGrab",
+  "version": "1.9.6",
+  "description": "本机识别商品截图，搜索候选货源并整理选品与供应商档案。",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "downloads",
+    "storage",
+    "tabs",
+    "unlimitedStorage",
+    "alarms"
+  ],
+  "optional_host_permissions": [
+    "https://*.alicdn.com/*"
+  ],
   "host_permissions": [
     "*://*.taobao.com/*",
     "*://*.tmall.com/*",
+    "*://*.1688.com/*",
     "*://*.jd.com/*",
     "*://*.pinduoduo.com/*",
-    "*://*.yangkeduo.com/*"
+    "*://*.yangkeduo.com/*",
+    "http://47.94.215.192:8000/*",
+    "https://*.aliyuncs.com/*"
   ],
-  "background": { "service_worker": "background.js" },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
   "content_scripts": [
     {
       "matches": [
@@ -21,18 +40,32 @@
         "*://*.pinduoduo.com/*",
         "*://*.yangkeduo.com/*"
       ],
-      "js": ["content.js"],
-      "css": ["content.css"],
+      "js": [
+        "sales.js",
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "*://*.1688.com/*"
+      ],
+      "js": [
+        "ranking-scope.js",
+        "detail-capture.js",
+        "research-capture.js"
+      ],
+      "css": [
+        "content.css"
+      ],
       "run_at": "document_idle"
     }
   ],
-  "action": { "default_title": "图提取 ImageGrab" },
-  "web_accessible_resources": [
-    { "resources": ["gallery.html"], "matches": ["<all_urls>"] }
-  ],
-  "icons": {
-    "16": "icons/icon16.png",
-    "48": "icons/icon48.png",
-    "128": "icons/icon128.png"
-  }
+  "action": {
+    "default_title": "图提取 · ImageGrab"
+  },
+  "options_page": "gallery.html"
 }
