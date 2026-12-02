@@ -57,3 +57,18 @@ button,input,select,textarea{font-family:inherit}.button,.icon-button{font-weigh
 
 .gq-overview-actions{display:flex;flex-wrap:wrap;gap:6px}
 .gq-overview-actions .button{margin:0}
+
+/* 图片导入本地：状态条与物理路径列表 */
+.image-import-status{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 16px;background:#eef7f2;border-bottom:1px solid #cfe3d8;color:#14523f;font-size:12px;position:sticky;top:0;z-index:40}
+.image-import-status b{font-weight:600}
+.image-import-status code{background:#fff;border:1px solid #cfe3d8;border-radius:4px;padding:2px 6px;font-size:11px;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:middle}
+.auto-import{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#5a5a5a;white-space:nowrap}
+.local-images{border:1px solid #e8e8e8;border-radius:8px;overflow:hidden;background:#fff}
+.local-image-row{display:grid;grid-template-columns:24px 46px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 8px;border-top:1px solid #f0f0f0}
+.local-image-row:first-child{border-top:0}
+.local-image-row .idx{font-size:11px;color:#aaa;text-align:center}
+.local-image-row img{width:46px;height:46px;object-fit:cover;border-radius:4px;background:#f5f5f5}
+.local-image-row .path-meta{min-width:0}
+.local-image-row code{display:block;font-size:11px;color:#333;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.local-image-row .missing{font-size:11px;color:#b0736a}
+.local-image-row .row-actions{display:flex;gap:6px;flex:none}

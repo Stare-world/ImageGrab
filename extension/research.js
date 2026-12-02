@@ -204,6 +204,7 @@
     await chrome.storage.local.remove(CAPTURE_KEY);
     const progress = capture.pageCount ? `；自动采集 ${capture.pageCount} 页，${capture.finishReason || '已结束'}` : '';
     toast(`已导入 ${added} 条新商品，货源已归档${progress}`);
+    if (localStorage.getItem(AUTO_IMPORT_KEY) === '1') importAllImages();
   }
 
   function filteredProducts() {
@@ -251,7 +252,7 @@
     const certificates = state.certificates.filter(x => x.productId === product.id);
     const sourceUrl = safeUrl(product.sourceUrl);
     const scopeLabel = product.scope ? `${product.scope.rankingLabel} · ${product.scope.categoryName} · 中国` : '历史记录 · 采集范围待补';
-    panel.innerHTML = `<div class="detail-top"><span class="eyebrow">PRODUCT DOSSIER</span><div class="detail-actions"><button class="icon-button" data-edit-product="${esc(product.id)}" title="编辑商品" aria-label="编辑商品">✎</button><button class="icon-button danger" data-delete-product="${esc(product.id)}" title="删除商品" aria-label="删除商品">×</button></div></div><h2>${esc(product.title)}</h2><p class="detail-subtitle">${esc(product.brand || '品牌待核')} · ${esc(product.category || '类目待补')} · ${esc(offers.find(o => o.shipFrom) ? shippingLabel(offers.find(o => o.shipFrom)) : '发货地待补')}</p><p class="detail-subtitle">采集范围：${esc(scopeLabel)}</p><div class="detail-link-row">${sourceUrl ? `<a class="table-link" href="${esc(sourceUrl)}" target="_blank" rel="noopener">打开来源商品 ↗</a>` : '<span>暂无商品链接</span>'}<button class="text-action" data-search-similar="${esc(product.id)}">在 1688 搜同名货源 ↗</button></div>${product.images?.length ? `<div class="image-strip">${product.images.slice(0,8).map(src => { const url = safeUrl(src); return url ? `<a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="商品图片" loading="lazy"></a>` : ''; }).join('')}</div>` : ''}<section class="detail-section"><div class="section-heading"><h3>货源与报价 <span>${offers.length}</span></h3><button class="small-action" data-add-offer="${esc(product.id)}">＋ 添加货源</button></div>${offers.length ? offers.map(o => { const url = safeUrl(o.url); return `<article class="offer-card"><div><strong>${esc(o.supplierName || '供应商待补')}</strong><span>${esc(o.priceText || '价格待询')} · 起订 ${esc(o.moqText || '待询')}</span><small>${esc(o.salesText || '')} · ${esc(shippingLabel(o))}</small></div>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener" title="打开货源">↗</a>` : ''}${offerDetailsLink(o)}</article>`; }).join('') : '<p class="subtle-empty">从搜索结果捕获货源，或手动添加候选供应商。</p>'}</section><section class="detail-section"><div class="section-heading"><h3>参数与资料</h3><button class="small-action" data-edit-product="${esc(product.id)}">编辑</button></div><p class="spec-text">${esc(product.specs || '尚未补充规格参数。')}</p></section><section class="detail-section"><div class="section-heading"><h3>认证核验 <span>${certificates.length}</span></h3><button class="small-action" data-add-cert="${esc(product.id)}">＋ 添加记录</button></div>${certificates.length ? certificates.map(c => `<div class="certificate-line"><span class="cert-status ${esc(c.status)}">${{unverified:'待核验',verified:'已核验',invalid:'未通过'}[c.status] || '待核验'}</span><span>${esc(c.type)} ${esc(c.number)}</span></div>`).join('') : '<p class="subtle-empty">记录证书编号和官方核验结果；商品页自述不自动标记为已核验。</p>'}</section><section class="detail-section notes-section"><span>内部备注</span><p>${esc(product.notes || '—')}</p></section><footer class="detail-footer">创建于 ${date(product.createdAt)} · ${product.images?.length || 0} 个图片链接</footer>`;
+    panel.innerHTML = `<div class="detail-top"><span class="eyebrow">PRODUCT DOSSIER</span><div class="detail-actions"><button class="icon-button" data-edit-product="${esc(product.id)}" title="编辑商品" aria-label="编辑商品">✎</button><button class="icon-button danger" data-delete-product="${esc(product.id)}" title="删除商品" aria-label="删除商品">×</button></div></div><h2>${esc(product.title)}</h2><p class="detail-subtitle">${esc(product.brand || '品牌待核')} · ${esc(product.category || '类目待补')} · ${esc(offers.find(o => o.shipFrom) ? shippingLabel(offers.find(o => o.shipFrom)) : '发货地待补')}</p><p class="detail-subtitle">采集范围：${esc(scopeLabel)}</p><div class="detail-link-row">${sourceUrl ? `<a class="table-link" href="${esc(sourceUrl)}" target="_blank" rel="noopener">打开来源商品 ↗</a>` : '<span>暂无商品链接</span>'}<button class="text-action" data-search-similar="${esc(product.id)}">在 1688 搜同名货源 ↗</button></div>${imagesBlock(product)}<section class="detail-section"><div class="section-heading"><h3>货源与报价 <span>${offers.length}</span></h3><button class="small-action" data-add-offer="${esc(product.id)}">＋ 添加货源</button></div>${offers.length ? offers.map(o => { const url = safeUrl(o.url); return `<article class="offer-card"><div><strong>${esc(o.supplierName || '供应商待补')}</strong><span>${esc(o.priceText || '价格待询')} · 起订 ${esc(o.moqText || '待询')}</span><small>${esc(o.salesText || '')} · ${esc(shippingLabel(o))}</small></div>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener" title="打开货源">↗</a>` : ''}${offerDetailsLink(o)}</article>`; }).join('') : '<p class="subtle-empty">从搜索结果捕获货源，或手动添加候选供应商。</p>'}</section><section class="detail-section"><div class="section-heading"><h3>参数与资料</h3><button class="small-action" data-edit-product="${esc(product.id)}">编辑</button></div><p class="spec-text">${esc(product.specs || '尚未补充规格参数。')}</p></section><section class="detail-section"><div class="section-heading"><h3>认证核验 <span>${certificates.length}</span></h3><button class="small-action" data-add-cert="${esc(product.id)}">＋ 添加记录</button></div>${certificates.length ? certificates.map(c => `<div class="certificate-line"><span class="cert-status ${esc(c.status)}">${{unverified:'待核验',verified:'已核验',invalid:'未通过'}[c.status] || '待核验'}</span><span>${esc(c.type)} ${esc(c.number)}</span></div>`).join('') : '<p class="subtle-empty">记录证书编号和官方核验结果；商品页自述不自动标记为已核验。</p>'}</section><section class="detail-section notes-section"><span>内部备注</span><p>${esc(product.notes || '—')}</p></section><footer class="detail-footer">创建于 ${date(product.createdAt)} · ${product.images?.length || 0} 个图片链接</footer>`;
   }
 
   function render() {
@@ -366,6 +367,9 @@
     const row = event.target.closest('[data-product]'); if (row && !event.target.closest('button')) { state.selectedId = row.dataset.product; render(); return; }
     const action = event.target.closest('button'); if (!action) return;
     if (action.id === 'new-product' || action.id === 'empty-create') { openProduct(); return; }
+    if (action.id === 'import-images') { importAllImages(); return; }
+    if (action.dataset.importProduct) { importOneProduct(action.dataset.importProduct); return; }
+    if (action.dataset.copyPath) { navigator.clipboard.writeText(action.dataset.copyPath).then(() => toast('物理路径已复制')).catch(() => toast('复制失败')); return; }
     if (action.dataset.open) { state.selectedId = action.dataset.open; render(); return; }
     if (action.dataset.editProduct) { openProduct(state.products.find(p => p.id === action.dataset.editProduct)); return; }
     if (action.dataset.addOffer) { openOffer(action.dataset.addOffer); return; }
@@ -408,6 +412,101 @@
     const csv = [headers, ...rows].map(row => row.map(v => { const value = String(v ?? '').replace(/^[\u0000-\u0020]*(?=[=+@-])/, "'"); return `"${value.replace(/"/g,'""')}"`; }).join(',')).join('\r\n'); download('imagegrab-research-export.csv', '\ufeff' + csv, 'text/csv;charset=utf-8');
   });
   function download(filename, content, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([content], { type })); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+
+  /* ==== 图片导入本地：保存到 <下载目录>/ImageGrab/... 并回读物理路径 ==== */
+  const IMAGE_ROOT = 'ImageGrab';
+  const AUTO_IMPORT_KEY = 'igAutoImportImages';
+  const safeName = s => String(s || '').replace(/[\\/:*?"<>|\r\n\t]+/g, '_').replace(/^\.+/, '').trim().slice(0, 48) || '未命名';
+  const extOf = url => { const m = String(url).split('?')[0].match(/\.(jpe?g|png|webp|gif|bmp)$/i); return m ? m[1].toLowerCase() : 'jpg'; };
+  const imageFolder = product => `${IMAGE_ROOT}/${safeName(product.category || '未分类')}/${safeName(product.title)}-${String(product.id).slice(-6)}`;
+
+  function downloadToFolder(url, filename) {
+    return new Promise(resolve => {
+      try {
+        chrome.downloads.download({ url, filename, saveAs: false, conflictAction: 'uniquify' }, downloadId => {
+          if (chrome.runtime.lastError || !downloadId) return resolve(null);
+          const tick = () => chrome.downloads.search({ id: downloadId }, items => {
+            const item = items && items[0];
+            if (!item) return resolve(null);
+            if (item.state === 'complete') return resolve({ path: item.filename || '', id: downloadId });
+            if (item.state === 'interrupted') return resolve(null);
+            setTimeout(tick, 500);
+          });
+          setTimeout(tick, 300);
+        });
+      } catch (error) { resolve(null); }
+    });
+  }
+
+  async function importProductImages(product, onProgress) {
+    const urls = (product.images || []).map(safeUrl).filter(Boolean).slice(0, 24);
+    if (!urls.length) return { total: 0, saved: 0, folder: '' };
+    const folder = imageFolder(product);
+    product.imageFiles = product.imageFiles || {};
+    let saved = 0;
+    for (let i = 0; i < urls.length; i++) {
+      const url = urls[i];
+      if (product.imageFiles[url] && product.imageFiles[url].path) { saved++; if (onProgress) onProgress(i + 1, urls.length); continue; }
+      const result = await downloadToFolder(url, `${folder}/${String(i + 1).padStart(2, '0')}.${extOf(url)}`);
+      if (result && result.path) { product.imageFiles[url] = result; saved++; }
+      if (onProgress) onProgress(i + 1, urls.length);
+    }
+    product.updatedAt = Date.now();
+    await save();
+    return { total: urls.length, saved, folder };
+  }
+
+  let importingImages = false;
+  async function importAllImages() {
+    if (importingImages) return;
+    const targets = state.products.filter(p => (p.images || []).length);
+    if (!targets.length) { toast('还没有采集到图片'); return; }
+    importingImages = true;
+    const bar = $('#image-import-status');
+    bar.hidden = false;
+    let doneCount = 0, savedCount = 0;
+    for (const product of targets) {
+      const result = await importProductImages(product, (i, total) => {
+        bar.innerHTML = `正在导入 <b>${doneCount + 1}/${targets.length}</b> 个商品 · 本商品 ${i}/${total} 张 · 已保存 ${savedCount} 张`;
+      });
+      savedCount += result.saved; doneCount++;
+      bar.innerHTML = `正在导入 <b>${doneCount}/${targets.length}</b> 个商品 · 已保存 ${savedCount} 张`;
+    }
+    importingImages = false;
+    render();
+    const anyPath = state.products.flatMap(p => Object.values(p.imageFiles || {})).map(r => r.path).filter(Boolean)[0] || '';
+    const segs = anyPath.split('/');
+    const rootAbs = segs.length > 2 ? segs.slice(0, -2).join('/') : '';
+    bar.innerHTML = `<b>导入完成</b>：${targets.length} 个商品 · ${savedCount} 张图片` +
+      (rootAbs ? ` 　保存位置 <code title="${esc(rootAbs)}">${esc(rootAbs)}</code><button class="small-action" data-copy-path="${esc(rootAbs)}">复制路径</button>` : '');
+  }
+
+  async function importOneProduct(productId) {
+    const product = state.products.find(p => p.id === productId);
+    if (!product) return;
+    const bar = $('#image-import-status');
+    bar.hidden = false;
+    bar.innerHTML = `正在导入「${esc(product.title)}」…`;
+    const result = await importProductImages(product, (i, total) => { bar.innerHTML = `正在导入「${esc(product.title)}」${i}/${total}`; });
+    render();
+    bar.innerHTML = `<b>已导入 ${result.saved}/${result.total} 张</b>` + (result.folder ? ` 　相对位置 <code>${esc(result.folder)}</code>` : '');
+  }
+
+  function imagesBlock(product) {
+    const urls = (product.images || []).map(safeUrl).filter(Boolean);
+    if (!urls.length) return '';
+    const files = product.imageFiles || {};
+    const rows = urls.slice(0, 24).map((url, i) => {
+      const record = files[url];
+      const path = record && record.path ? record.path : '';
+      return `<div class="local-image-row"><span class="idx">${String(i + 1).padStart(2, '0')}</span>` +
+        `<img src="${esc(url)}" alt="图片${i + 1}" loading="lazy">` +
+        `<div class="path-meta">${path ? `<code title="${esc(path)}">${esc(path)}</code>` : '<span class="missing">未导入本地 · 点右上「导入图片到文件夹」</span>'}</div>` +
+        `<div class="row-actions">${path ? `<button class="small-action" data-copy-path="${esc(path)}">复制路径</button>` : `<button class="small-action" data-import-product="${esc(product.id)}">导入</button>`}<a class="small-action" href="${esc(url)}" target="_blank" rel="noopener">原图</a></div></div>`;
+    }).join('');
+    return `<section class="detail-section"><div class="section-heading"><h3>本地图片 · 物理路径 <span>${urls.length}</span></h3><button class="small-action" data-import-product="${esc(product.id)}">导入到文件夹</button></div><div class="local-images">${rows}</div></section>`;
+  }
+
   $('#import-button').addEventListener('click', () => $('#import-file').click());
   $('#import-file').addEventListener('change', async event => {
     const file = event.target.files[0]; if (!file) return;
@@ -428,6 +527,14 @@
     }
     if (changes[STORAGE_KEY] || changes[JOB_KEY]) render();
   });
+  const autoImportToggle = $('#auto-import-images');
+  if (autoImportToggle) {
+    autoImportToggle.checked = localStorage.getItem(AUTO_IMPORT_KEY) === '1';
+    autoImportToggle.addEventListener('change', () => {
+      localStorage.setItem(AUTO_IMPORT_KEY, autoImportToggle.checked ? '1' : '0');
+      toast(autoImportToggle.checked ? '采集后将自动把图片导入本地文件夹' : '已关闭自动导入');
+    });
+  }
   chrome.runtime.onMessage?.addListener(message => {
     if (message?.type === 'REFRESH_RESEARCH') guardedImportCapture();
   });
