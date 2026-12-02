@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>图提取 ImageGrab · 一键提取电商详情页图片</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#top">
+      <span class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 3v10M8 9l4 4 4-4M5 18h14" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      图提取 <em>ImageGrab</em>
+    </a>
+    <nav class="links">
+      <a href="#why">为什么</a>
+      <a href="#features">功能</a>
+      <a href="#install">安装</a>
+      <a class="cta" href="downloads/imagegrab.zip" download>下载插件</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="hero-text">
+      <p class="eyebrow">IMAGEGRAB / CHROME EXTENSION</p>
+      <h1>一键提取电商详情页<br />所有图片，批量下载为 PNG。</h1>
+      <p class="lead">扫描主图、详情长图、背景图，集中到画廊里挑，勾选后统一转成 PNG 下载。全程本地处理，不上传服务器。</p>
+      <div class="hero-actions">
+        <a class="btn primary" href="downloads/imagegrab.zip" download>下载插件</a>
+        <a class="btn ghost" href="#features">看看功能</a>
+      </div>
+      <ul class="tags">
+        <li>Manifest V3</li><li>本地处理</li><li>批量 PNG</li>
+      </ul>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="mock">
+        <div class="mock-bar"><i></i><i></i><i></i><span>商品详情页</span></div>
+        <div class="mock-body">
+          <div class="mock-card big"></div>
+          <div class="mock-grid">
+            <div></div><div></div><div></div><div></div><div></div><div></div>
+          </div>
+        </div>
+        <div class="mock-btn">获取图片</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="why" id="why">
+    <p class="eyebrow">WHY IMAGEGRAB</p>
+    <h2>把重复的保存动作，<br />交给一个清晰的工具。</h2>
+    <div class="why-grid">
+      <article><b>01</b><h3>告别逐张右键</h3><p>一次点击扫出页面上所有商品图，不用再翻源码找 URL。</p></article>
+      <article><b>02</b><h3>统一素材格式</h3><p>jpg、webp 一律转 PNG，文件名自动编号，便于归档。</p></article>
+      <article><b>03</b><h3>本地可控</h3><p>图片不上传第三方，扫描与转换都在浏览器里完成。</p></article>
+    </div>
+  </section>
+
+  <section class="features" id="features">
+    <p class="eyebrow">CORE FEATURES</p>
+    <h2>从发现图片，到拿到素材，一步完成。</h2>
+    <div class="feat-grid">
+      <article>
+        <span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke-linecap="round"/></svg></span>
+        <h3>一键提取</h3><p>扫描 img、srcset、data-src 与内联背景图。</p>
+      </article>
+      <article>
+        <span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16L4 19h16" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <h3>智能过滤</h3><p>剔除图标、logo、占位图与小于 100×100 的图。</p>
+      </article>
+      <article>
+        <span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><rect x="13" y="13" width="8" height="7" rx="1.5"/></svg></span>
+        <h3>集中预览</h3><p>新标签页网格查看全部候选图，显示尺寸。</p>
+      </article>
+      <article>
+        <span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 6 9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <h3>自由勾选</h3><p>全选、反选、清空，按需只拿要的那几张。</p>
+      </article>
+      <article>
+        <span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <h3>统一 PNG</h3><p>转换后导出 PNG，文件名 商品图_001.png。</p>
+      </article>
+      <article>
+        <span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h10" stroke-linecap="round"/></svg></span>
+        <h3>批量下载</h3><p>一次保存全部选中图，有进度与失败提示。</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="install" id="install">
+    <p class="eyebrow">GET STARTED</p>
+    <h2>四步完成安装。</h2>
+    <ol class="steps">
+      <li><b>01</b><div><h3>下载并解压</h3><p>点页面里的下载按钮，把 <code>imagegrab.zip</code> 解压到本地文件夹。</p></div></li>
+      <li><b>02</b><div><h3>打开扩展管理</h3><p>在 Chrome 地址栏输入 <code>chrome://extensions</code> 并回车。</p></div></li>
+      <li><b>03</b><div><h3>开启开发者模式</h3><p>打开扩展管理页右上角的「开发者模式」开关。</p></div></li>
+      <li><b>04</b><div><h3>加载已解压扩展</h3><p>点「加载已解压的扩展程序」，选择解压后的文件夹。</p></div></li>
+    </ol>
+  </section>
+
+  <section class="cta-band">
+    <div>
+      <p class="eyebrow light">READY TO TRY</p>
+      <h2>把商品图，整理成自己的素材库。</h2>
+    </div>
+    <a class="btn light" href="downloads/imagegrab.zip" download>下载插件</a>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>ImageGrab · 课程实践项目 · 仅用于个人学习与素材整理</p>
+  <p class="muted">图片版权归原平台与商家所有，请勿用于商业用途。</p>
+</footer>
+
+</body>
+</html>
