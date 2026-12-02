@@ -1,0 +1,12 @@
+# 系统
+.DS_Store
+Thumbs.db
+
+# 依赖与缓存
+node_modules/
+__pycache__/
+*.log
+
+# 编辑器
+.idea/
+.vscode/
